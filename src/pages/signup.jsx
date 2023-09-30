@@ -138,7 +138,7 @@ export default function SignUp() {
           <div className="text-sm text-center">
             Already have an account?
             <Link
-              to=""
+              to="/login"
               className="ms-2 font-semibold text-indigo-700 hover:underline"
             >
               Log in here.
