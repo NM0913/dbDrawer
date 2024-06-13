@@ -1,47 +1,7 @@
-import {
-  Cardinality,
-  tableColorStripHeight,
-  tableFieldHeight,
-  tableHeaderHeight,
-} from "../../data/constants";
+import { Cardinality, DB } from "../../data/constants";
+import { buildSQLFromAST } from "./shared";
 
-function buildSQLFromAST(ast) {
-  if (ast.type === "binary_expr") {
-    const leftSQL = buildSQLFromAST(ast.left);
-    const rightSQL = buildSQLFromAST(ast.right);
-    return `${leftSQL} ${ast.operator} ${rightSQL}`;
-  }
-
-  if (ast.type === "function") {
-    let expr = "";
-    expr = ast.name;
-    if (ast.args) {
-      expr +=
-        "(" +
-        ast.args.value
-          .map((v) => {
-            if (v.type === "column_ref") return "`" + v.column + "`";
-            if (
-              v.type === "single_quote_string" ||
-              v.type === "double_quote_string"
-            )
-              return "'" + v.value + "'";
-            return v.value;
-          })
-          .join(", ") +
-        ")";
-    }
-    return expr;
-  } else if (ast.type === "column_ref") {
-    return "`" + ast.column + "`";
-  } else if (ast.type === "expr_list") {
-    return ast.value.map((v) => v.value).join(" AND ");
-  } else {
-    return typeof ast.value === "string" ? "'" + ast.value + "'" : ast.value;
-  }
-}
-
-export function fromMySQL(ast) {
+export function fromMySQL(ast, diagramDb = DB.GENERIC) {
   const tables = [];
   const relationships = [];
 
@@ -257,26 +217,6 @@ export function fromMySQL(ast) {
   });
 
   relationships.forEach((r, i) => (r.id = i));
-
-  let maxHeight = -1;
-  const tableWidth = 200;
-  const gapX = 54;
-  const gapY = 40;
-  tables.forEach((table, i) => {
-    if (i < tables.length / 2) {
-      table.x = i * tableWidth + (i + 1) * gapX;
-      table.y = gapY;
-      const height =
-        table.fields.length * tableFieldHeight +
-        tableHeaderHeight +
-        tableColorStripHeight;
-      maxHeight = Math.max(height, maxHeight);
-    } else {
-      const index = tables.length - i - 1;
-      table.x = index * tableWidth + (index + 1) * gapX;
-      table.y = maxHeight + 2 * gapY;
-    }
-  });
 
   return { tables, relationships };
 }
